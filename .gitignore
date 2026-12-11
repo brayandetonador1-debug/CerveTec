@@ -1,0 +1,12 @@
+# Credenciales locales: no subir a GitHub
+/config/database.php
+.env
+
+# Respaldos y datos locales
+*.sql.zip
+respaldo_*.json
+
+# Sistema operativo / editor
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Back-Office Depósito - Gestión Operativa</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        tecateRed: '#E31837',
+                        tecateRedDark: '#B8102A',
+                        tecateGold: '#C8A059',
+                        tecateGoldLight: '#E5C687',
+                        darkSlate: '#2C2A29',
+                        darkSlateLight: '#3D3B39'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Scrollbar personalizado limpio */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-enter { animation: slideInRight 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans antialiased h-screen flex flex-col md:flex-row overflow-hidden">
+
+    <!-- CONTENEDOR DE NOTIFICACIONES TOAST -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- SIDEBAR DE NAVEGACIÓN (Responsivo) -->
+    <aside id="sidebar" class="bg-darkSlate text-white w-full md:w-64 flex-shrink-0 flex flex-col justify-between shadow-xl z-20 transition-all">
+        <div>
+            <!-- Logo / Marca -->
+            <div class="p-4 md:p-6 border-b border-gray-700 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-9 h-9 rounded-lg bg-tecateRed flex items-center justify-center shadow">
+                        <i class="fa-solid fa-beer-mug-empty text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <span class="text-lg font-bold tracking-wider block leading-none">DEPÓSITO</span>
+                        <span class="text-xs font-semibold text-tecateGold tracking-widest">BACK-OFFICE</span>
+                    </div>
+                </div>
+                <button onclick="toggleMobileMenu()" class="md:hidden text-gray-300 hover:text-white p-2">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Navegación Principal -->
+            <nav id="nav-menu" class="hidden md:flex flex-col px-3 py-4 space-y-1.5">
+                <button onclick="cambiarSeccion('dashboard')" id="btn-dashboard" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-lg bg-tecateRed text-white font-medium transition shadow-sm text-left">
+                    <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                    <span>Panel Principal</span>
+                </button>
+                <button onclick="cambiarSeccion('resurtido')" id="btn-resurtido" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-darkSlateLight hover:text-white font-medium transition text-left">
+                    <i class="fa-solid fa-calculator w-5 text-center"></i>
+                    <span>Resurtido por Marca</span>
+                </button>
+                <button onclick="cambiarSeccion('envases')" id="btn-envases" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-darkSlateLight hover:text-white font-medium transition text-left">
+                    <i class="fa-solid fa-boxes-stacked w-5 text-center"></i>
+                    <span>Control de Envases</span>
+                </button>
+                <button onclick="cambiarSeccion('surtidores')" id="btn-surtidores" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-darkSlateLight hover:text-white font-medium transition text-left">
+                    <i class="fa-solid fa-truck-fast w-5 text-center"></i>
+                    <span>Surtidores Semanales</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Herramientas de Respaldo y BD en Sidebar -->
+        <div id="sidebar-footer" class="hidden md:block p-4 border-t border-gray-700 space-y-2">
+            <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold px-1">Respaldo de Datos</p>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="exportarJSON()" class="flex items-center justify-center space-x-1.5 bg-darkSlateLight hover:bg-gray-600 text-gray-200 text-xs py-2 px-2 rounded-lg transition border border-gray-600" title="Descargar copia de seguridad">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Exportar</span>
+                </button>
+                <label class="flex items-center justify-center space-x-1.5 bg-darkSlateLight hover:bg-gray-600 text-gray-200 text-xs py-2 px-2 rounded-lg transition border border-gray-600 cursor-pointer" title="Cargar archivo de respaldo">
+                    <i class="fa-solid fa-upload"></i>
+                    <span>Importar</span>
+                    <input type="file" id="import-file" accept=".json" class="hidden" onchange="importarJSON(event)">
+                </label>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ÁREA DE CONTENIDO PRINCIPAL -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden">
+        
+        <!-- BARRA SUPERIOR -->
+        <header class="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-4 md:px-8 flex-shrink-0">
+            <div class="flex items-center space-x-3">
+                <h1 id="titulo-seccion" class="text-lg md:text-2xl font-bold text-gray-800">Panel Principal</h1>
+            </div>
+            
+            <!-- Indicador de Estado de Base de Datos -->
+            <div class="flex items-center space-x-2 md:space-x-3">
+                <button onclick="abrirModalBD()" id="badge-bd" class="flex items-center space-x-2 text-xs md:text-sm bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-full font-medium transition shadow-sm">
+                    <span id="bd-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                    <span id="bd-texto">Estado BD: Modo Local</span>
+                    <i class="fa-solid fa-gear text-amber-600 ml-1"></i>
+                </button>
+                <button onclick="sincronizarManual()" id="btn-sync-header" class="hidden bg-tecateRed hover:bg-tecateRedDark text-white text-xs px-3 py-1.5 rounded-full font-medium transition shadow-sm items-center space-x-1">
+                    <i class="fa-solid fa-rotate"></i>
+                    <span class="hidden sm:inline">Sincronizar</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- CONTENEDOR CON SCROLL PARA LAS VISTAS -->
+        <div class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6">
+
+            <!-- ========================================== -->
+            <!-- VISTA 1: PANEL PRINCIPAL (DASHBOARD)       -->
+            <!-- ========================================== -->
+            <section id="seccion-dashboard" class="space-y-6">
+                <!-- Tarjetas de KPIs dinámicos -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 border-l-4 border-l-darkSlate">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Venta Semanal Total</p>
+                                <h3 id="kpi-venta-total" class="text-2xl font-bold text-gray-800 mt-1">$0.00</h3>
+                            </div>
+                            <div class="p-2.5 bg-gray-100 rounded-lg text-darkSlate">
+                                <i class="fa-solid fa-cash-register text-lg"></i>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-2">Suma de ventas registradas por marca</p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 border-l-4 border-l-emerald-500">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Ganancia Libre Estimada</p>
+                                <h3 id="kpi-ganancia-total" class="text-2xl font-bold text-emerald-600 mt-1">$0.00</h3>
+                            </div>
+                            <div class="p-2.5 bg-emerald-50 rounded-lg text-emerald-600">
+                                <i class="fa-solid fa-sack-dollar text-lg"></i>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-2">Utilidad neta libre de inversión</p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 border-l-4 border-l-tecateRed">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Capital a Reinvertir / Surtir</p>
+                                <h3 id="kpi-reinversion-total" class="text-2xl font-bold text-tecateRed mt-1">$0.00</h3>
+                            </div>
+                            <div class="p-2.5 bg-red-50 rounded-lg text-tecateRed">
+                                <i class="fa-solid fa-truck-loading text-lg"></i>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-2">Costo de reposición de mercancía</p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 border-l-4 border-l-tecateGold">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Balance de Envases</p>
+                                <div class="flex items-baseline space-x-2 mt-1">
+                                    <h3 id="kpi-envases-bodega" class="text-2xl font-bold text-gray-800">0</h3>
+                                    <span class="text-xs text-gray-500">bodega</span>
+                                    <span class="text-gray-300">|</span>
+                                    <span id="kpi-envases-prestados" class="text-lg font-bold text-amber-600">0</span>
+                                    <span class="text-xs text-amber-600">calle</span>
+                                </div>
+                            </div>
+                            <div class="p-2.5 bg-amber-50 rounded-lg text-tecateGold">
+                                <i class="fa-solid fa-wine-bottle text-lg"></i>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-2">Cascos vacíos disponibles vs prestados</p>
+                    </div>
+                </div>
+
+                <!-- Bloques inferiores del Dashboard -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Resumen de Resurtido Pendiente -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-base font-bold text-gray-800"><i class="fa-solid fa-clipboard-list text-tecateRed mr-2"></i>Resurtido Pendiente por Marca</h3>
+                            <button onclick="cambiarSeccion('resurtido')" class="text-xs text-tecateRed hover:underline font-semibold">Ir al módulo &rarr;</button>
+                        </div>
+                        <div id="dash-lista-resurtido" class="flex-1 flex flex-col justify-center">
+                            <!-- Se llena dinámicamente -->
+                        </div>
+                    </div>
+
+                    <!-- Próximas Visitas de Surtidores -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-base font-bold text-gray-800"><i class="fa-solid fa-calendar-day text-tecateGold mr-2"></i>Agenda de Surtidores de la Semana</h3>
+                            <button onclick="cambiarSeccion('surtidores')" class="text-xs text-tecateRed hover:underline font-semibold">Ver agenda &rarr;</button>
+                        </div>
+                        <div id="dash-lista-surtidores" class="flex-1 flex flex-col justify-center">
+                            <!-- Se llena dinámicamente -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- VISTA 2: RESURTIDO PREDICTIVO POR MARCA    -->
+            <!-- ========================================== -->
+            <section id="seccion-resurtido" class="hidden space-y-6">
+                
+                <!-- Formulario Alta / Edición de Marca -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-gray-100">
+                        <div>
+                            <h2 id="form-resurtido-titulo" class="text-lg font-bold text-gray-800">Registrar Venta Semanal por Marca</h2>
+                            <p class="text-xs text-gray-500">Ingresa la venta y ganancia de la semana pasada para calcular cuánto capital destinar al camión.</p>
+                        </div>
+                        <button type="button" onclick="limpiarFormResurtido()" id="btn-cancelar-resurtido" class="hidden text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1.5 rounded-lg font-medium">
+                            Cancelar edición
+                        </button>
+                    </div>
+
+                    <form id="form-resurtido" onsubmit="guardarResurtido(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                        <input type="hidden" id="res-id">
+                        
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Marca / Proveedor *</label>
+                            <input type="text" id="res-marca" required placeholder="Ej. Tecate, Bimbo, Coca-Cola..." class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-tecateRed focus:border-tecateRed outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Venta Total Semana ($) *</label>
+                            <input type="number" id="res-venta" required min="0" step="0.01" placeholder="0.00" oninput="previsualizarCalculoResurtido()" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-tecateRed focus:border-tecateRed outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Ganancia Libre ($) *</label>
+                            <input type="number" id="res-ganancia" required min="0" step="0.01" placeholder="0.00" oninput="previsualizarCalculoResurtido()" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-tecateRed focus:border-tecateRed outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Notas (Opcional)</label>
+                            <input type="text" id="res-notas" placeholder="Ej. Pedir más caguama..." class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-tecateRed focus:border-tecateRed outline-none">
+                        </div>
+
+                        <div>
+                            <button type="submit" class="w-full bg-tecateRed hover:bg-tecateRedDark text-white font-semibold py-2 px-4 rounded-lg text-sm transition shadow-sm flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-save"></i>
+                                <span id="btn-submit-resurtido">Guardar Cálculo</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Previsualización en vivo de la fórmula -->
+                    <div class="mt-4 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between text-xs bg-gray-50 p-3 rounded-lg">
+                        <span class="text-gray-600"><i class="fa-solid fa-circle-info text-tecateGold mr-1"></i> Fórmula aplicada: <strong>Venta Total - Ganancia Libre = Capital a Surtir</strong></span>
+                        <span class="font-bold text-sm text-tecateRed">Monto Sugerido a Surtir: <span id="preview-surtir">$0.00</span></span>
+                    </div>
+                </div>
+
+                <!-- Tabla de Resultados y Control Semanal -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                        <h3 class="text-base font-bold text-gray-800">Desglose de Reinversión Semanal</h3>
+                        <button onclick="cerrarSemanaResurtido()" class="text-xs bg-darkSlate hover:bg-gray-800 text-white px-3.5 py-2 rounded-lg font-medium transition flex items-center space-x-1.5 self-start sm:self-auto">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>Cerrar Semana / Limpiar Tabla</span>
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-darkSlate text-white text-xs uppercase tracking-wider">
+                                    <th class="p-3 rounded-tl-lg">Marca</th>
+                                    <th class="p-3">Venta Semana</th>
+                                    <th class="p-3">Ganancia Libre</th>
+                                    <th class="p-3">Monto a Surtir</th>
+                                    <th class="p-3">Notas</th>
+                                    <th class="p-3 text-center">Estado</th>
+                                    <th class="p-3 rounded-tr-lg text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-resurtido-body" class="text-sm divide-y divide-gray-200">
+                                <!-- Renderizado dinámico -->
+                            </tbody>
+                            <tfoot id="tabla-resurtido-foot" class="hidden bg-gray-50 font-bold text-sm border-t-2 border-gray-300">
+                                <tr>
+                                    <td class="p-3 text-gray-800">TOTALES</td>
+                                    <td class="p-3 text-gray-800" id="foot-venta">$0.00</td>
+                                    <td class="p-3 text-emerald-600" id="foot-ganancia">$0.00</td>
+                                    <td class="p-3 text-tecateRed" id="foot-surtir">$0.00</td>
+                                    <td colspan="3"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- VISTA 3: CONTROL DE ENVASES RETORNABLES    -->
+            <!-- ========================================== -->
+            <section id="seccion-envases" class="hidden space-y-6">
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Formulario: Alta de Tipo de Envase -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <h2 id="form-envase-titulo" class="text-base font-bold text-gray-800 mb-1">Alta de Tipo de Envase / Cartón</h2>
+                        <p class="text-xs text-gray-500 mb-4">Define los formatos de casco retornable que manejas en el depósito.</p>
+                        
+                        <form id="form-envase" onsubmit="guardarTipoEnvase(event)" class="space-y-3">
+                            <input type="hidden" id="env-id">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 mb-1">Nombre del Envase / Cartón *</label>
+                                <input type="text" id="env-nombre" required placeholder="Ej. Cartón Caguama 1.2L (12 pzas)" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-tecateRed outline-none">
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-gray-700 mb-1">Vacíos Bodega</label>
+                                    <input type="number" id="env-bodega" required min="0" value="0" class="w-full px-2.5 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-tecateRed outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-gray-700 mb-1">Prestados Calle</label>
+                                    <input type="number" id="env-prestados" required min="0" value="0" class="w-full px-2.5 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-tecateRed outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-gray-700 mb-1">Llenos Stock</label>
+                                    <input type="number" id="env-llenos" required min="0" value="0" class="w-full px-2.5 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-tecateRed outline-none">
+                                </div>
+                            </div>
+                            <div class="pt-2 flex gap-2">
+                                <button type="submit" class="flex-1 bg-darkSlate hover:bg-gray-800 text-white font-semibold py-2 px-4 rounded-lg text-sm transition">
+                                    <span id="btn-submit-envase">Agregar Envase</span>
+                                </button>
+                                <button type="button" onclick="limpiarFormEnvase()" id="btn-cancelar-envase" class="hidden bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-2 rounded-lg text-sm">
+                                    Cancelar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Formulario: Registrar Movimiento Rápido de Cascos -->
+                    <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col justify-between">
+                        <div>
+                            <h2 class="text-base font-bold text-gray-800 mb-1">Registrar Movimiento de Cascos</h2>
+                            <p class="text-xs text-gray-500 mb-4">Actualiza el inventario al recibir cascos de clientes, prestar envases o liquidar con el camión repartidor.</p>
+                            
+                            <form id="form-mov-envase" onsubmit="aplicarMovimientoEnvase(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-700 mb-1">Seleccionar Envase *</label>
+                                    <select id="mov-env-select" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-tecateRed outline-none">
+                                        <option value="">-- Sin envases registrados --</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-700 mb-1">Tipo de Operación *</label>
+                                    <select id="mov-tipo" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-tecateRed outline-none">
+                                        <option value="entrada_cliente">Cliente devuelve casco vacío (+Bodega, -Calle)</option>
+                                        <option value="salida_prestamo">Préstamo de casco a cliente (-Bodega, +Calle)</option>
+                                        <option value="entrega_camion">Entrega de vacíos al camión (-Bodega)</option>
+                                        <option value="compra_llenos">Surtidor deja cartones llenos (+Llenos)</option>
+                                        <option value="venta_liquido">Venta de producto (dejan casco: -Llenos, +Bodega)</option>
+                                        <option value="merma">Merma / Envase roto (-Bodega)</option>
+                                    </select>
+                                </div>
+
+                                <div class="flex gap-2">
+                                    <div class="w-24">
+                                        <label class="block text-xs font-semibold text-gray-700 mb-1">Cantidad *</label>
+                                        <input type="number" id="mov-cantidad" required min="1" value="1" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-tecateRed outline-none">
+                                    </div>
+                                    <button type="submit" class="flex-1 bg-tecateRed hover:bg-tecateRedDark text-white font-semibold py-2 px-4 rounded-lg text-sm transition shadow-sm">
+                                        Aplicar
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="mt-4 bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800 flex items-start space-x-2">
+                            <i class="fa-solid fa-lightbulb text-amber-500 mt-0.5"></i>
+                            <span><strong>Tip Operativo:</strong> El <em>Total Activos</em> representa todo tu patrimonio en envases (Vacíos en bodega + Llenos con producto + Prestados a clientes).</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabla de Inventario de Envases -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <h3 class="text-base font-bold text-gray-800 mb-4">Balance Actual de Envases Retornables</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-darkSlate text-white text-xs uppercase tracking-wider">
+                                    <th class="p-3 rounded-tl-lg">Tipo de Envase / Cartón</th>
+                                    <th class="p-3 text-center">En Bodega (Vacíos)</th>
+                                    <th class="p-3 text-center">Prestados (En Calle)</th>
+                                    <th class="p-3 text-center">Llenos en Stock</th>
+                                    <th class="p-3 text-center">Total Activos</th>
+                                    <th class="p-3 rounded-tr-lg text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-envases-body" class="text-sm divide-y divide-gray-200">
+                                <!-- Renderizado dinámico -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- VISTA 4: CONTROL DE SURTIDORES SEMANALES   -->
+            <!-- ========================================== -->
+            <section id="seccion-surtidores" class="hidden space-y-6">
+                
+                <!-- Formulario de Registro de Surtidor -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-gray-100">
+                        <div>
+                            <h2 id="form-surtidor-titulo" class="text-lg font-bold text-gray-800">Registrar Proveedor / Surtidor Semanal</h2>
+                            <p class="text-xs text-gray-500">Programa los días de preventa, entrega de camiones y presupuestos de pago.</p>
+                        </div>
+                        <button type="button" onclick="limpiarFormSurtidor()" id="btn-cancelar-surtidor" class="hidden text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1.5 rounded-lg font-medium">
+                            Cancelar edición
+                        </button>
+                    </div>
+
+                    <form id="form-surtidor" onsubmit="guardarSurtidor(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
+                        <input type="hidden" id="sur-id">
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Empresa / Marca *</label>
+                            <input type="text" id="sur-empresa" required placeholder="Ej. Tecate, Bimbo, Sabritas" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-tecateRed outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Preventista / Repartidor</label>
+                            <input type="text" id="sur-contacto" placeholder="Nombre o Teléfono" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-tecateRed outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Día de Visita (Preventa) *</label>
+                            <select id="sur-dia-visita" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-tecateRed outline-none">
+                                <option value="Lunes">Lunes</option>
+                                <option value="Martes">Martes</option>
+                                <option value="Miércoles">Miércoles</option>
+                                <option value="Jueves">Jueves</option>
+                                <option value="Viernes">Viernes</option>
+                                <option value="Sábado">Sábado</option>
+                                <option value="Domingo">Domingo</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Día de Entrega Camión *</label>
+                            <select id="sur-dia-entrega" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-tecateRed outline-none">
+                                <option value="Lunes">Lunes</option>
+                                <option value="Martes">Martes</option>
+                                <option value="Miércoles">Miércoles</option>
+                                <option value="Jueves">Jueves</option>
+                                <option value="Viernes">Viernes</option>
+                                <option value="Sábado">Sábado</option>
+                                <option value="Domingo">Domingo</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="block text-xs font-semibold text-gray-700">Monto a Pagar ($)</label>
+                                <button type="button" onclick="autocompletarMontoDesdeResurtido()" class="text-[10px] text-tecateRed hover:underline font-semibold" title="Buscar monto calculado en Resurtido para esta marca">Vincular Resurtido</button>
+                            </div>
+                            <input type="number" id="sur-monto" min="0" step="0.01" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-tecateRed outline-none">
+                        </div>
+
+                        <div>
+                            <button type="submit" class="w-full bg-tecateRed hover:bg-tecateRedDark text-white font-semibold py-2 px-4 rounded-lg text-sm transition shadow-sm flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-calendar-plus"></i>
+                                <span id="btn-submit-surtidor">Guardar Ruta</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Listado y Filtros de Surtidores -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                        <h3 class="text-base font-bold text-gray-800">Cronograma Semanal de Proveedores</h3>
+                        
+                        <!-- Filtro por Día -->
+                        <div class="flex flex-wrap gap-1.5" id="filtros-dias">
+                            <button onclick="filtrarSurtidores('Todos')" class="filtro-dia-btn px-3 py-1 rounded-full text-xs font-semibold bg-darkSlate text-white transition">Todos</button>
+                            <button onclick="filtrarSurtidores('Lunes')" class="filtro-dia-btn px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition">Lun</button>
+                            <button onclick="filtrarSurtidores('Martes')" class="filtro-dia-btn px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition">Mar</button>
+                            <button onclick="filtrarSurtidores('Miércoles')" class="filtro-dia-btn px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition">Mié</button>
+                            <button onclick="filtrarSurtidores('Jueves')" class="filtro-dia-btn px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition">Jue</button>
+                            <button onclick="filtrarSurtidores('Viernes')" class="filtro-dia-btn px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition">Vie</button>
+                            <button onclick="filtrarSurtidores('Sábado')" class="filtro-dia-btn px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition">Sáb</button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-darkSlate text-white text-xs uppercase tracking-wider">
+                                    <th class="p-3 rounded-tl-lg">Empresa / Marca</th>
+                                    <th class="p-3">Preventista / Contacto</th>
+                                    <th class="p-3">Día Visita</th>
+                                    <th class="p-3">Día Entrega</th>
+                                    <th class="p-3">Monto Estimado</th>
+                                    <th class="p-3 text-center">Estado (Clic para cambiar)</th>
+                                    <th class="p-3 rounded-tr-lg text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-surtidores-body" class="text-sm divide-y divide-gray-200">
+                                <!-- Renderizado dinámico -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL DE CONFIGURACIÓN DE BASE DE DATOS (MySQL / PHP Plug & Play)     -->
+    <!-- ===================================================================== -->
+    <div id="modal-bd" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-gray-100 pb-3 mb-4">
+                <h3 class="text-lg font-bold text-gray-800 flex items-center space-x-2">
+                    <i class="fa-solid fa-database text-tecateRed"></i>
+                    <span>Conexión a Base de Datos (MySQL / PHP)</span>
+                </h3>
+                <button onclick="cerrarModalBD()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-sm">
+                <p class="text-gray-600 text-xs leading-relaxed">
+                    Actualmente el sistema guarda tus datos de forma segura en el navegador (<strong>Modo Local</strong>). Cuando estés listo para conectarlo a tu servidor MySQL mediante PHP, ingresa la URL de tu API aquí:
+                </p>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">URL del Endpoint API (PHP)</label>
+                    <input type="url" id="input-api-url" placeholder="http://localhost/deposito/api.php" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-tecateRed outline-none">
+                </div>
+
+                <div class="flex items-center justify-between bg-gray-50 p-3 rounded-lg border border-gray-200">
+                    <div>
+                        <span class="font-semibold text-gray-800 block text-xs">Activar Sincronización Remota</span>
+                        <span class="text-[11px] text-gray-500">Envía peticiones POST/GET al guardar cambios</span>
+                    </div>
+                    <input type="checkbox" id="check-api-activa" class="w-4 h-4 accent-tecateRed cursor-pointer">
+                </div>
+
+                <div class="pt-2 flex justify-end space-x-2">
+                    <button type="button" onclick="cerrarModalBD()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium text-xs transition">Cerrar</button>
+                    <button type="button" onclick="guardarConfigBD()" class="px-4 py-2 bg-tecateRed hover:bg-tecateRedDark text-white rounded-lg font-semibold text-xs transition shadow">Guardar Configuración</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN PERSONALIZADO (Sin usar window.confirm) -->
+    <div id="modal-confirm" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-full bg-red-100 text-tecateRed flex items-center justify-center mx-auto mb-3">
+                <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+            </div>
+            <h3 id="confirm-titulo" class="text-base font-bold text-gray-800 mb-1">¿Confirmar acción?</h3>
+            <p id="confirm-mensaje" class="text-xs text-gray-500 mb-5">Esta acción no se puede deshacer.</p>
+            <div class="flex justify-center space-x-3">
+                <button onclick="cerrarModalConfirm()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs font-semibold transition">Cancelar</button>
+                <button id="btn-confirm-ejecutar" class="px-4 py-2 bg-tecateRed hover:bg-tecateRedDark text-white rounded-lg text-xs font-semibold transition shadow">Sí, continuar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA DE LA APLICACIÓN Y CAPA DE SERVICIOS (ApiService)              -->
+    <!-- ===================================================================== -->
+    <script>
+        /**
+         * CAPA DE SERVICIOS CENTRALIZADA (ApiService)
+         * Maneja la persistencia en localStorage (iniciando 100% vacío)
+         * y deja preparados los métodos fetch() para conectar con PHP / MySQL.
+         */
+        const ApiService = {
+            STORAGE_KEY: 'deposito_backoffice_data_v1',
+            CONFIG_KEY: 'deposito_backoffice_config_v1',
+
+            // Estado inicial completamente vacío (0 datos precargados)
+            estadoInicialVacio() {
+                return {
+                    resurtido: [],   // { id, marca, venta, ganancia, montoSurtir, notas, surtido }
+                    envases: [],     // { id, nombre, bodega, prestados, llenos }
+                    surtidores: []   // { id, empresa, contacto, diaVisita, diaEntrega, monto, estado }
+                };
+            },
+
+            obtenerConfig() {
+                const raw = localStorage.getItem(this.CONFIG_KEY);
+                return raw ? JSON.parse(raw) : { apiUrl: 'api.php', activa: true };
+            },
+
+            guardarConfig(config) {
+                localStorage.setItem(this.CONFIG_KEY, JSON.stringify(config));
+            },
+
+            obtenerTodo() {
+                const raw = localStorage.getItem(this.STORAGE_KEY);
+                if (!raw) {
+                    const vacio = this.estadoInicialVacio();
+                    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(vacio));
+                    return vacio;
+                }
+                return JSON.parse(raw);
+            },
+
+            _persistirLocal(datos) {
+                localStorage.setItem(this.STORAGE_KEY, JSON.stringify(datos));
+            },
+
+            async guardarRegistro(coleccion, registro) {
+                const datos = this.obtenerTodo();
+                registro.id = Date.now().toString();
+                datos[coleccion].push(registro);
+                this._persistirLocal(datos);
+
+                // Hook preparado para MySQL/PHP
+                await this._enviarRemoto('crear', coleccion, registro);
+                return registro;
+            },
+
+            async actualizarRegistro(coleccion, id, camposActualizados) {
+                const datos = this.obtenerTodo();
+                const index = datos[coleccion].findIndex(item => item.id === id);
+                if (index !== -1) {
+                    datos[coleccion][index] = { ...datos[coleccion][index], ...camposActualizados };
+                    this._persistirLocal(datos);
+                    await this._enviarRemoto('actualizar', coleccion, datos[coleccion][index]);
+                }
+            },
+
+            async eliminarRegistro(coleccion, id) {
+                const datos = this.obtenerTodo();
+                datos[coleccion] = datos[coleccion].filter(item => item.id !== id);
+                this._persistirLocal(datos);
+                await this._enviarRemoto('eliminar', coleccion, { id });
+            },
+
+            async reemplazarColeccion(coleccion, nuevaLista) {
+                const datos = this.obtenerTodo();
+                datos[coleccion] = nuevaLista;
+                this._persistirLocal(datos);
+                await this._enviarRemoto('reemplazar', coleccion, nuevaLista);
+            },
+
+            async _enviarRemoto(accion, tabla, payload) {
+                const config = this.obtenerConfig();
+                if (!config.activa || !config.apiUrl) return;
+
+                try {
+                    const response = await fetch(config.apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ accion, tabla, payload })
+                    });
+                    if (!response.ok) throw new Error('Error en respuesta del servidor PHP');
+                } catch (error) {
+                    console.warn('Sincronización remota pendiente (guardado localmente):', error);
+                    mostrarToast('Guardado en local. No se pudo contactar al servidor MySQL.', 'warning');
+                }
+            },
+
+            async cargarDesdeServidor() {
+                const config = this.obtenerConfig();
+                if (!config.activa || !config.apiUrl) return false;
+                try {
+                    const response = await fetch(config.apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ accion: 'obtener_todo' })
+                    });
+                    const resultado = await response.json();
+                    if (!response.ok || !resultado.ok) {
+                        throw new Error(resultado.error || 'No fue posible consultar MySQL');
+                    }
+                    if (resultado.datos) {
+                        this._persistirLocal(resultado.datos);
+                        return true;
+                    }
+                    return false;
+                } catch (error) {
+                    console.error('No se pudo cargar la información desde MySQL:', error);
+                    mostrarToast('No se pudo cargar MySQL. Se mostrarán los datos locales.', 'warning');
+                    return false;
+                }
+            },
+
+            async sincronizarConServidor() {
+                const config = this.obtenerConfig();
+                if (!config.activa || !config.apiUrl) {
+                    mostrarToast('Configura primero la URL de tu API PHP.', 'warning');
+                    return;
+                }
+                try {
+                    const datosLocales = this.obtenerTodo();
+                    const response = await fetch(config.apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ accion: 'sincronizar_todo', payload: datosLocales })
+                    });
+                    if (!response.ok) throw new Error('Fallo HTTP');
+                    const dataRemota = await response.json();
+                    if (dataRemota && dataRemota.datos) {
+                        this._persistirLocal(dataRemota.datos);
+                        renderizarTodo();
+                    }
+                    mostrarToast('Sincronización con MySQL completada.', 'success');
+                } catch (e) {
+                    mostrarToast('Error de conexión con el servidor PHP/MySQL.', 'error');
+                }
+            }
+        };
+
+        // =====================================================================
+        // VARIABLES DE ESTADO DE INTERFAZ Y UTILIDADES
+        // =====================================================================
+        let filtroDiaActual = 'Todos';
+
+        function formatoMoneda(valor) {
+            return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(valor || 0);
+        }
+
+        function mostrarToast(mensaje, tipo = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const estilos = {
+                success: 'bg-darkSlate text-white border-l-4 border-emerald-500',
+                warning: 'bg-amber-800 text-white border-l-4 border-amber-400',
+                error: 'bg-tecateRed text-white border-l-4 border-white'
+            };
+            const iconos = {
+                success: 'fa-circle-check text-emerald-400',
+                warning: 'fa-triangle-exclamation text-amber-300',
+                error: 'fa-circle-xmark text-white'
+            };
+
+            toast.className = `toast-enter pointer-events-auto flex items-center space-x-3 px-4 py-3 rounded-lg shadow-lg text-xs font-medium max-w-xs ${estilos[tipo]}`;
+            toast.innerHTML = `<i class="fa-solid ${iconos[tipo]} text-base"></i><span>${mensaje}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function pedirConfirmacion(titulo, mensaje, callbackConfirmar) {
+            document.getElementById('confirm-titulo').innerText = titulo;
+            document.getElementById('confirm-mensaje').innerText = mensaje;
+            const btn = document.getElementById('btn-confirm-ejecutar');
+            btn.onclick = () => {
+                cerrarModalConfirm();
+                callbackConfirmar();
+            };
+            document.getElementById('modal-confirm').classList.remove('hidden');
+        }
+
+        function cerrarModalConfirm() {
+            document.getElementById('modal-confirm').classList.add('hidden');
+        }
+
+        // =====================================================================
+        // NAVEGACIÓN Y RESPONSIVIDAD
+        // =====================================================================
+        function toggleMobileMenu() {
+            const nav = document.getElementById('nav-menu');
+            const footer = document.getElementById('sidebar-footer');
+            nav.classList.toggle('hidden');
+            nav.classList.toggle('flex');
+            footer.classList.toggle('hidden');
+        }
+
+        function cambiarSeccion(seccionId) {
+            const secciones = ['dashboard', 'resurtido', 'envases', 'surtidores'];
+            secciones.forEach(sec => {
+                document.getElementById(`seccion-${sec}`).classList.add('hidden');
+                const btn = document.getElementById(`btn-${sec}`);
+                btn.className = "nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-darkSlateLight hover:text-white font-medium transition text-left";
+            });
+
+            document.getElementById(`seccion-${seccionId}`).classList.remove('hidden');
+            const btnActivo = document.getElementById(`btn-${seccionId}`);
+            btnActivo.className = "nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-lg bg-tecateRed text-white font-medium transition shadow-sm text-left";
+
+            const titulos = {
+                dashboard: 'Panel Principal',
+                resurtido: 'Resurtido Predictivo por Marca',
+                envases: 'Control de Envases Retornables',
+                surtidores: 'Surtidores y Agenda Semanal'
+            };
+            document.getElementById('titulo-seccion').innerText = titulos[seccionId];
+
+            // Cerrar menú en móvil tras seleccionar
+            if (window.innerWidth < 768) {
+                document.getElementById('nav-menu').classList.add('hidden');
+                document.getElementById('nav-menu').classList.remove('flex');
+                document.getElementById('sidebar-footer').classList.add('hidden');
+            }
+        }
+
+        // =====================================================================
+        // MÓDULO 1: RESURTIDO PREDICTIVO POR MARCA
+        // =====================================================================
+        function previsualizarCalculoResurtido() {
+            const venta = parseFloat(document.getElementById('res-venta').value) || 0;
+            const ganancia = parseFloat(document.getElementById('res-ganancia').value) || 0;
+            const surtir = Math.max(0, venta - ganancia);
+            document.getElementById('preview-surtir').innerText = formatoMoneda(surtir);
+        }
+
+        async function guardarResurtido(e) {
+            e.preventDefault();
+            const id = document.getElementById('res-id').value;
+            const marca = document.getElementById('res-marca').value.trim();
+            const venta = parseFloat(document.getElementById('res-venta').value) || 0;
+            const ganancia = parseFloat(document.getElementById('res-ganancia').value) || 0;
+            const notas = document.getElementById('res-notas').value.trim();
+            const montoSurtir = Math.max(0, venta - ganancia);
+
+            if (ganancia > venta) {
+                mostrarToast('La ganancia libre no puede ser mayor a la venta total.', 'warning');
+                return;
+            }
+
+            if (id) {
+                await ApiService.actualizarRegistro('resurtido', id, { marca, venta, ganancia, montoSurtir, notas });
+                mostrarToast(`Registro de ${marca} actualizado.`);
+            } else {
+                await ApiService.guardarRegistro('resurtido', {
+                    marca,
+                    venta,
+                    ganancia,
+                    montoSurtir,
+                    notas,
+                    surtido: false
+                });
+                mostrarToast(`Cálculo de ${marca} agregado.`);
+            }
+
+            limpiarFormResurtido();
+            renderizarTodo();
+        }
+
+        function editarResurtido(id) {
+            const item = ApiService.obtenerTodo().resurtido.find(r => r.id === id);
+            if (!item) return;
+
+            document.getElementById('res-id').value = item.id;
+            document.getElementById('res-marca').value = item.marca;
+            document.getElementById('res-venta').value = item.venta;
+            document.getElementById('res-ganancia').value = item.ganancia;
+            document.getElementById('res-notas').value = item.notas || '';
+            previsualizarCalculoResurtido();
+
+            document.getElementById('form-resurtido-titulo').innerText = `Editando Marca: ${item.marca}`;
+            document.getElementById('btn-submit-resurtido').innerText = 'Actualizar';
+            document.getElementById('btn-cancelar-resurtido').classList.remove('hidden');
+            document.getElementById('res-marca').focus();
+        }
+
+        function limpiarFormResurtido() {
+            document.getElementById('form-resurtido').reset();
+            document.getElementById('res-id').value = '';
+            document.getElementById('preview-surtir').innerText = '$0.00';
+            document.getElementById('form-resurtido-titulo').innerText = 'Registrar Venta Semanal por Marca';
+            document.getElementById('btn-submit-resurtido').innerText = 'Guardar Cálculo';
+            document.getElementById('btn-cancelar-resurtido').classList.add('hidden');
+        }
+
+        async function toggleEstadoResurtido(id) {
+            const item = ApiService.obtenerTodo().resurtido.find(r => r.id === id);
+            if (!item) return;
+            await ApiService.actualizarRegistro('resurtido', id, { surtido: !item.surtido });
+            mostrarToast(!item.surtido ? 'Marcado como Pedido Realizado.' : 'Marcado como Pendiente.');
+            renderizarTodo();
+        }
+
+        function eliminarResurtido(id, marca) {
+            pedirConfirmacion('Eliminar registro', `¿Seguro que deseas eliminar "${marca}" de la tabla de resurtido?`, async () => {
+                await ApiService.eliminarRegistro('resurtido', id);
+                mostrarToast('Registro eliminado.');
+                renderizarTodo();
+            });
+        }
+
+        function cerrarSemanaResurtido() {
+            const lista = ApiService.obtenerTodo().resurtido;
+            if (lista.length === 0) {
+                mostrarToast('La tabla ya está vacía.', 'warning');
+                return;
+            }
+            pedirConfirmacion('Cerrar Semana', 'Se limpiarán los registros actuales de ventas para iniciar la nueva semana en cero. ¿Continuar?', async () => {
+                await ApiService.reemplazarColeccion('resurtido', []);
+                mostrarToast('Semana cerrada. Tabla lista para nuevos registros.');
+                renderizarTodo();
+            });
+        }
+
+        function renderizarTablaResurtido(lista) {
+            const tbody = document.getElementById('tabla-resurtido-body');
+            const tfoot = document.getElementById('tabla-resurtido-foot');
+
+            if (lista.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="p-8 text-center text-gray-400">
+                            <i class="fa-solid fa-calculator text-3xl mb-2 block text-gray-300"></i>
+                            <p class="text-sm font-medium text-gray-500">No hay registros de ventas aún.</p>
+                            <p class="text-xs">Agrega la primera marca arriba para calcular cuánto debes surtir.</p>
+                        </td>
+                    </tr>`;
+                tfoot.classList.add('hidden');
+                return;
+            }
+
+            let sumVenta = 0, sumGanancia = 0, sumSurtir = 0;
+
+            tbody.innerHTML = lista.map(item => {
+                sumVenta += item.venta;
+                sumGanancia += item.ganancia;
+                sumSurtir += item.montoSurtir;
+
+                const badgeEstado = item.surtido
+                    ? `<button onclick="toggleEstadoResurtido('${item.id}')" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition"><i class="fa-solid fa-check mr-1"></i>Pedido Realizado</button>`
+                    : `<button onclick="toggleEstadoResurtido('${item.id}')" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition"><i class="fa-regular fa-clock mr-1"></i>Pendiente</button>`;
+
+                return `
+                    <tr class="hover:bg-gray-50 transition ${item.surtido ? 'bg-gray-50/60' : ''}">
+                        <td class="p-3 font-semibold text-gray-800">${item.marca}</td>
+                        <td class="p-3 text-gray-600">${formatoMoneda(item.venta)}</td>
+                        <td class="p-3 text-emerald-600 font-medium">${formatoMoneda(item.ganancia)}</td>
+                        <td class="p-3 font-bold text-tecateRed">${formatoMoneda(item.montoSurtir)}</td>
+                        <td class="p-3 text-xs text-gray-500 max-w-xs truncate">${item.notas || '-'}</td>
+                        <td class="p-3 text-center">${badgeEstado}</td>
+                        <td class="p-3 text-right space-x-1 whitespace-nowrap">
+                            <button onclick="editarResurtido('${item.id}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Editar">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="eliminarResurtido('${item.id}', '${item.marca}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Eliminar">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+            }).join('');
+
+            document.getElementById('foot-venta').innerText = formatoMoneda(sumVenta);
+            document.getElementById('foot-ganancia').innerText = formatoMoneda(sumGanancia);
+            document.getElementById('foot-surtir').innerText = formatoMoneda(sumSurtir);
+            tfoot.classList.remove('hidden');
+        }
+
+        // =====================================================================
+        // MÓDULO 2: CONTROL DE ENVASES RETORNABLES (CASCOS)
+        // =====================================================================
+        async function guardarTipoEnvase(e) {
+            e.preventDefault();
+            const id = document.getElementById('env-id').value;
+            const nombre = document.getElementById('env-nombre').value.trim();
+            const bodega = parseInt(document.getElementById('env-bodega').value) || 0;
+            const prestados = parseInt(document.getElementById('env-prestados').value) || 0;
+            const llenos = parseInt(document.getElementById('env-llenos').value) || 0;
+
+            if (id) {
+                await ApiService.actualizarRegistro('envases', id, { nombre, bodega, prestados, llenos });
+                mostrarToast(`Envase "${nombre}" actualizado.`);
+            } else {
+                await ApiService.guardarRegistro('envases', { nombre, bodega, prestados, llenos });
+                mostrarToast(`Envase "${nombre}" dado de alta.`);
+            }
+
+            limpiarFormEnvase();
+            renderizarTodo();
+        }
+
+        function editarEnvase(id) {
+            const item = ApiService.obtenerTodo().envases.find(e => e.id === id);
+            if (!item) return;
+
+            document.getElementById('env-id').value = item.id;
+            document.getElementById('env-nombre').value = item.nombre;
+            document.getElementById('env-bodega').value = item.bodega;
+            document.getElementById('env-prestados').value = item.prestados;
+            document.getElementById('env-llenos').value = item.llenos;
+
+            document.getElementById('form-envase-titulo').innerText = 'Editar Tipo de Envase';
+            document.getElementById('btn-submit-envase').innerText = 'Actualizar';
+            document.getElementById('btn-cancelar-envase').classList.remove('hidden');
+            document.getElementById('env-nombre').focus();
+        }
+
+        function limpiarFormEnvase() {
+            document.getElementById('form-envase').reset();
+            document.getElementById('env-id').value = '';
+            document.getElementById('form-envase-titulo').innerText = 'Alta de Tipo de Envase / Cartón';
+            document.getElementById('btn-submit-envase').innerText = 'Agregar Envase';
+            document.getElementById('btn-cancelar-envase').classList.add('hidden');
+        }
+
+        async function aplicarMovimientoEnvase(e) {
+            e.preventDefault();
+            const id = document.getElementById('mov-env-select').value;
+            const tipo = document.getElementById('mov-tipo').value;
+            const cant = parseInt(document.getElementById('mov-cantidad').value) || 0;
+
+            if (!id || cant <= 0) {
+                mostrarToast('Selecciona un envase y una cantidad válida.', 'warning');
+                return;
+            }
+
+            const item = ApiService.obtenerTodo().envases.find(env => env.id === id);
+            if (!item) return;
+
+            let { bodega, prestados, llenos } = item;
+
+            switch (tipo) {
+                case 'entrada_cliente': // Cliente devuelve casco vacío
+                    bodega += cant;
+                    prestados = Math.max(0, prestados - cant);
+                    break;
+                case 'salida_prestamo': // Se presta casco vacío a cliente
+                    if (bodega < cant) { mostrarToast('No hay suficientes vacíos en bodega.', 'warning'); return; }
+                    bodega -= cant;
+                    prestados += cant;
+                    break;
+                case 'entrega_camion': // Se entregan vacíos al surtidor
+                    if (bodega < cant) { mostrarToast('No hay suficientes vacíos en bodega.', 'warning'); return; }
+                    bodega -= cant;
+                    break;
+                case 'compra_llenos': // Llega mercancía llena
+                    llenos += cant;
+                    break;
+                case 'venta_liquido': // Vendes lleno y te dejan vacío a cambio
+                    if (llenos < cant) { mostrarToast('No hay suficientes cartones llenos en stock.', 'warning'); return; }
+                    llenos -= cant;
+                    bodega += cant;
+                    break;
+                case 'merma': // Envase roto
+                    if (bodega < cant) { mostrarToast('No hay suficientes vacíos en bodega para descontar.', 'warning'); return; }
+                    bodega -= cant;
+                    break;
+            }
+
+            await ApiService.actualizarRegistro('envases', id, { bodega, prestados, llenos });
+            document.getElementById('mov-cantidad').value = 1;
+            mostrarToast('Movimiento de envases registrado.');
+            renderizarTodo();
+        }
+
+        function eliminarEnvase(id, nombre) {
+            pedirConfirmacion('Eliminar envase', `¿Deseas eliminar "${nombre}" del inventario de cascos?`, async () => {
+                await ApiService.eliminarRegistro('envases', id);
+                mostrarToast('Tipo de envase eliminado.');
+                renderizarTodo();
+            });
+        }
+
+        function renderizarTablaEnvases(lista) {
+            const tbody = document.getElementById('tabla-envases-body');
+            const select = document.getElementById('mov-env-select');
+
+            // Actualizar select de movimientos
+            if (lista.length === 0) {
+                select.innerHTML = `<option value="">-- Da de alta un envase primero --</option>`;
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="p-8 text-center text-gray-400">
+                            <i class="fa-solid fa-boxes-stacked text-3xl mb-2 block text-gray-300"></i>
+                            <p class="text-sm font-medium text-gray-500">No hay tipos de envase registrados aún.</p>
+                            <p class="text-xs">Registra arriba tus cartones o rejas (ej. Cartón Caguama) para controlar los cascos.</p>
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            select.innerHTML = lista.map(env => `<option value="${env.id}">${env.nombre} (Vacíos: ${env.bodega})</option>`).join('');
+
+            tbody.innerHTML = lista.map(env => {
+                const totalActivos = env.bodega + env.prestados + env.llenos;
+                return `
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="p-3 font-semibold text-gray-800">${env.nombre}</td>
+                        <td class="p-3 text-center">
+                            <span class="px-2.5 py-1 bg-gray-100 text-gray-800 rounded-md font-bold">${env.bodega}</span>
+                        </td>
+                        <td class="p-3 text-center">
+                            <span class="px-2.5 py-1 bg-amber-50 text-amber-700 rounded-md font-bold">${env.prestados}</span>
+                        </td>
+                        <td class="p-3 text-center">
+                            <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-md font-bold">${env.llenos}</span>
+                        </td>
+                        <td class="p-3 text-center font-extrabold text-darkSlate">${totalActivos}</td>
+                        <td class="p-3 text-right space-x-1 whitespace-nowrap">
+                            <button onclick="editarEnvase('${env.id}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Ajustar cantidades">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="eliminarEnvase('${env.id}', '${env.nombre}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Eliminar">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        // =====================================================================
+        // MÓDULO 3: CONTROL Y REGISTRO DE SURTIDORES SEMANALES
+        // =====================================================================
+        function autocompletarMontoDesdeResurtido() {
+            const empresa = document.getElementById('sur-empresa').value.trim().toLowerCase();
+            if (!empresa) {
+                mostrarToast('Escribe primero el nombre de la Empresa / Marca.', 'warning');
+                return;
+            }
+            const resurtidos = ApiService.obtenerTodo().resurtido;
+            const coincidencia = resurtidos.find(r => r.marca.toLowerCase().includes(empresa) || empresa.includes(r.marca.toLowerCase()));
+            
+            if (coincidencia) {
+                document.getElementById('sur-monto').value = coincidencia.montoSurtir.toFixed(2);
+                mostrarToast(`Monto vinculado desde Resurtido: ${formatoMoneda(coincidencia.montoSurtir)}`);
+            } else {
+                mostrarToast('No se encontró esa marca en el módulo de Resurtido.', 'warning');
+            }
+        }
+
+        async function guardarSurtidor(e) {
+            e.preventDefault();
+            const id = document.getElementById('sur-id').value;
+            const empresa = document.getElementById('sur-empresa').value.trim();
+            const contacto = document.getElementById('sur-contacto').value.trim();
+            const diaVisita = document.getElementById('sur-dia-visita').value;
+            const diaEntrega = document.getElementById('sur-dia-entrega').value;
+            const monto = parseFloat(document.getElementById('sur-monto').value) || 0;
+
+            if (id) {
+                await ApiService.actualizarRegistro('surtidores', id, { empresa, contacto, diaVisita, diaEntrega, monto });
+                mostrarToast(`Proveedor ${empresa} actualizado.`);
+            } else {
+                await ApiService.guardarRegistro('surtidores', {
+                    empresa,
+                    contacto,
+                    diaVisita,
+                    diaEntrega,
+                    monto,
+                    estado: 'Pendiente por llegar'
+                });
+                mostrarToast(`Surtidor ${empresa} agregado a la agenda.`);
+            }
+
+            limpiarFormSurtidor();
+            renderizarTodo();
+        }
+
+        function editarSurtidor(id) {
+            const item = ApiService.obtenerTodo().surtidores.find(s => s.id === id);
+            if (!item) return;
+
+            document.getElementById('sur-id').value = item.id;
+            document.getElementById('sur-empresa').value = item.empresa;
+            document.getElementById('sur-contacto').value = item.contacto || '';
+            document.getElementById('sur-dia-visita').value = item.diaVisita;
+            document.getElementById('sur-dia-entrega').value = item.diaEntrega;
+            document.getElementById('sur-monto').value = item.monto;
+
+            document.getElementById('form-surtidor-titulo').innerText = `Editando Proveedor: ${item.empresa}`;
+            document.getElementById('btn-submit-surtidor').innerText = 'Actualizar';
+            document.getElementById('btn-cancelar-surtidor').classList.remove('hidden');
+            document.getElementById('sur-empresa').focus();
+        }
+
+        function limpiarFormSurtidor() {
+            document.getElementById('form-surtidor').reset();
+            document.getElementById('sur-id').value = '';
+            document.getElementById('form-surtidor-titulo').innerText = 'Registrar Proveedor / Surtidor Semanal';
+            document.getElementById('btn-submit-surtidor').innerText = 'Guardar Ruta';
+            document.getElementById('btn-cancelar-surtidor').classList.add('hidden');
+        }
+
+        async function rotarEstadoSurtidor(id) {
+            const estados = ['Pendiente por llegar', 'En ruta / Hoy', 'Surtido / Pagado'];
+            const item = ApiService.obtenerTodo().surtidores.find(s => s.id === id);
+            if (!item) return;
+
+            const idxActual = estados.indexOf(item.estado);
+            const siguienteEstado = estados[(idxActual + 1) % estados.length];
+
+            await ApiService.actualizarRegistro('surtidores', id, { estado: siguienteEstado });
+            mostrarToast(`Estado cambiado a: ${siguienteEstado}`);
+            renderizarTodo();
+        }
+
+        function eliminarSurtidor(id, empresa) {
+            pedirConfirmacion('Eliminar surtidor', `¿Deseas eliminar a "${empresa}" de la agenda semanal?`, async () => {
+                await ApiService.eliminarRegistro('surtidores', id);
+                mostrarToast('Proveedor eliminado.');
+                renderizarTodo();
+            });
+        }
+
+        function filtrarSurtidores(dia) {
+            filtroDiaActual = dia;
+            document.querySelectorAll('.filtro-dia-btn').forEach(btn => {
+                const texto = btn.innerText;
+                const coincide = (dia === 'Todos' && texto === 'Todos') || dia.startsWith(texto);
+                btn.className = coincide
+                    ? 'filtro-dia-btn px-3 py-1 rounded-full text-xs font-semibold bg-darkSlate text-white transition'
+                    : 'filtro-dia-btn px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition';
+            });
+            renderizarTablaSurtidores(ApiService.obtenerTodo().surtidores);
+        }
+
+        function renderizarTablaSurtidores(lista) {
+            const tbody = document.getElementById('tabla-surtidores-body');
+            const filtrada = filtroDiaActual === 'Todos'
+                ? lista
+                : lista.filter(s => s.diaVisita === filtroDiaActual || s.diaEntrega === filtroDiaActual);
+
+            if (filtrada.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="p-8 text-center text-gray-400">
+                            <i class="fa-solid fa-truck-fast text-3xl mb-2 block text-gray-300"></i>
+                            <p class="text-sm font-medium text-gray-500">No hay surtidores registrados ${filtroDiaActual !== 'Todos' ? 'para el ' + filtroDiaActual : 'aún'}.</p>
+                            <p class="text-xs">Agrega el primer proveedor arriba para organizar las entregas de la semana.</p>
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtrada.map(s => {
+                let badgeClase = 'bg-gray-100 text-gray-700';
+                let icono = 'fa-clock';
+                if (s.estado === 'En ruta / Hoy') {
+                    badgeClase = 'bg-amber-100 text-amber-800 border border-amber-300';
+                    icono = 'fa-truck';
+                } else if (s.estado === 'Surtido / Pagado') {
+                    badgeClase = 'bg-emerald-100 text-emerald-800';
+                    icono = 'fa-circle-check';
+                }
+
+                return `
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="p-3 font-semibold text-gray-800">${s.empresa}</td>
+                        <td class="p-3 text-gray-600 text-xs">${s.contacto || '-'}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 bg-gray-100 rounded text-xs font-medium">${s.diaVisita}</span></td>
+                        <td class="p-3"><span class="px-2 py-0.5 bg-red-50 text-tecateRed rounded text-xs font-semibold">${s.diaEntrega}</span></td>
+                        <td class="p-3 font-bold text-gray-800">${formatoMoneda(s.monto)}</td>
+                        <td class="p-3 text-center">
+                            <button onclick="rotarEstadoSurtidor('${s.id}')" class="px-3 py-1 rounded-full text-xs font-semibold transition ${badgeClase}">
+                                <i class="fa-solid ${icono} mr-1"></i>${s.estado}
+                            </button>
+                        </td>
+                        <td class="p-3 text-right space-x-1 whitespace-nowrap">
+                            <button onclick="editarSurtidor('${s.id}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Editar">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="eliminarSurtidor('${s.id}', '${s.empresa}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Eliminar">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        // =====================================================================
+        // ACTUALIZACIÓN DEL DASHBOARD Y RENDERIZADO GLOBAL
+        // =====================================================================
+        function actualizarDashboard(datos) {
+            // Calcular totales de resurtido
+            const totalVenta = datos.resurtido.reduce((acc, r) => acc + r.venta, 0);
+            const totalGanancia = datos.resurtido.reduce((acc, r) => acc + r.ganancia, 0);
+            const totalReinversion = datos.resurtido.reduce((acc, r) => acc + r.montoSurtir, 0);
+
+            document.getElementById('kpi-venta-total').innerText = formatoMoneda(totalVenta);
+            document.getElementById('kpi-ganancia-total').innerText = formatoMoneda(totalGanancia);
+            document.getElementById('kpi-reinversion-total').innerText = formatoMoneda(totalReinversion);
+
+            // Calcular totales de envases
+            const totalBodega = datos.envases.reduce((acc, e) => acc + e.bodega, 0);
+            const totalPrestados = datos.envases.reduce((acc, e) => acc + e.prestados, 0);
+
+            document.getElementById('kpi-envases-bodega').innerText = totalBodega;
+            document.getElementById('kpi-envases-prestados').innerText = totalPrestados;
+
+            // Widget Dashboard: Resurtido Pendiente
+            const dashRes = document.getElementById('dash-lista-resurtido');
+            const pendientes = datos.resurtido.filter(r => !r.surtido);
+            if (pendientes.length === 0) {
+                dashRes.innerHTML = `<p class="text-xs text-gray-400 text-center py-6">No hay pedidos pendientes de surtir registrados.</p>`;
+            } else {
+                dashRes.innerHTML = `<div class="space-y-2.5">` + pendientes.slice(0, 5).map(p => `
+                    <div class="flex items-center justify-between p-2.5 bg-gray-50 rounded-lg border border-gray-100">
+                        <div>
+                            <span class="font-semibold text-sm text-gray-800 block">${p.marca}</span>
+                            <span class="text-[11px] text-gray-500">Venta: ${formatoMoneda(p.venta)} | Ganancia: ${formatoMoneda(p.ganancia)}</span>
+                        </div>
+                        <span class="font-bold text-sm text-tecateRed">${formatoMoneda(p.montoSurtir)}</span>
+                    </div>
+                `).join('') + `</div>`;
+            }
+
+            // Widget Dashboard: Surtidores
+            const dashSur = document.getElementById('dash-lista-surtidores');
+            if (datos.surtidores.length === 0) {
+                dashSur.innerHTML = `<p class="text-xs text-gray-400 text-center py-6">No hay surtidores programados en la semana.</p>`;
+            } else {
+                dashSur.innerHTML = `<div class="space-y-2.5">` + datos.surtidores.slice(0, 5).map(s => `
+                    <div class="flex items-center justify-between p-2.5 bg-gray-50 rounded-lg border border-gray-100">
+                        <div class="flex items-center space-x-3">
+                            <span class="px-2 py-1 bg-darkSlate text-white text-[10px] font-bold rounded uppercase">${s.diaEntrega.slice(0,3)}</span>
+                            <div>
+                                <span class="font-semibold text-sm text-gray-800 block">${s.empresa}</span>
+                                <span class="text-[11px] text-gray-500">Visita: ${s.diaVisita} • ${s.estado}</span>
+                            </div>
+                        </div>
+                        <span class="font-bold text-sm text-gray-800">${formatoMoneda(s.monto)}</span>
+                    </div>
+                `).join('') + `</div>`;
+            }
+        }
+
+        function actualizarBadgeBD() {
+            const config = ApiService.obtenerConfig();
+            const badge = document.getElementById('badge-bd');
+            const dot = document.getElementById('bd-dot');
+            const texto = document.getElementById('bd-texto');
+            const btnSync = document.getElementById('btn-sync-header');
+
+            if (config.activa && config.apiUrl) {
+                badge.className = "flex items-center space-x-2 text-xs md:text-sm bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-1.5 rounded-full font-medium transition shadow-sm";
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500";
+                texto.innerText = "Estado BD: MySQL configurado";
+                btnSync.classList.remove('hidden');
+                btnSync.classList.add('flex');
+            } else {
+                badge.className = "flex items-center space-x-2 text-xs md:text-sm bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-full font-medium transition shadow-sm";
+                dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500";
+                texto.innerText = "Estado BD: Modo Local";
+                btnSync.classList.add('hidden');
+                btnSync.classList.remove('flex');
+            }
+        }
+
+        function renderizarTodo() {
+            const datos = ApiService.obtenerTodo();
+            actualizarDashboard(datos);
+            renderizarTablaResurtido(datos.resurtido);
+            renderizarTablaEnvases(datos.envases);
+            renderizarTablaSurtidores(datos.surtidores);
+            actualizarBadgeBD();
+        }
+
+        // =====================================================================
+        // CONFIGURACIÓN BD Y RESPALDO JSON
+        // =====================================================================
+        function abrirModalBD() {
+            const config = ApiService.obtenerConfig();
+            document.getElementById('input-api-url').value = config.apiUrl || '';
+            document.getElementById('check-api-activa').checked = !!config.activa;
+            document.getElementById('modal-bd').classList.remove('hidden');
+        }
+
+        function cerrarModalBD() {
+            document.getElementById('modal-bd').classList.add('hidden');
+        }
+
+        function guardarConfigBD() {
+            const apiUrl = document.getElementById('input-api-url').value.trim();
+            const activa = document.getElementById('check-api-activa').checked;
+            ApiService.guardarConfig({ apiUrl, activa });
+            cerrarModalBD();
+            actualizarBadgeBD();
+            mostrarToast(activa ? 'Modo MySQL/PHP activado.' : 'Modo Local activado.');
+        }
+
+        function sincronizarManual() {
+            ApiService.sincronizarConServidor();
+        }
+
+        function exportarJSON() {
+            const datos = ApiService.obtenerTodo();
+            const blob = new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const fecha = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `respaldo_deposito_${fecha}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            mostrarToast('Respaldo JSON descargado.');
+        }
+
+        function importarJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && Array.isArray(parsed.resurtido) && Array.isArray(parsed.envases) && Array.isArray(parsed.surtidores)) {
+                        localStorage.setItem(ApiService.STORAGE_KEY, JSON.stringify(parsed));
+                        renderizarTodo();
+                        mostrarToast('Datos restaurados desde el archivo JSON.');
+                    } else {
+                        mostrarToast('El archivo JSON no tiene la estructura válida.', 'error');
+                    }
+                } catch (err) {
+                    mostrarToast('Error al leer el archivo JSON.', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // Inicialización al cargar la ventana
+        window.onload = async function() {
+            await ApiService.cargarDesdeServidor();
+            renderizarTodo();
+        };
+    </script>
+</body>
+</html>
